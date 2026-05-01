@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Forex Journal</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --accent:#f5a623;
+  --accent-dim:#2a1f0a;
+  --bg:#0f0f0f;
+  --bg2:#141414;
+  --bg3:#1a1a1a;
+  --border:#2a2a2a;
+  --text:#e8e8e8;
+  --muted:#888;
+  --dim:#555;
+  --win:#f5a623;
+  --loss:#e24b4a;
+}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+/* AUTH */
+#auth-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;background:var(--bg)}
+.auth-box{background:var(--bg2);border:0.5px solid var(--border);border-radius:16px;padding:40px;width:380px}
+.auth-logo{display:flex;align-items:center;gap:10px;margin-bottom:32px}
+.auth-logo-icon{width:32px;height:32px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center}
+.auth-logo span{font-size:18px;font-weight:600;color:var(--accent)}
+.auth-title{font-size:22px;font-weight:600;margin-bottom:6px}
+.auth-sub{font-size:13px;color:var(--muted);margin-bottom:28px}
+.auth-tabs{display:flex;gap:0;margin-bottom:24px;background:var(--bg3);border-radius:8px;padding:3px}
+.auth-tab{flex:1;padding:8px;text-align:center;font-size:13px;cursor:pointer;border-radius:6px;color:var(--muted);border:none;background:transparent}
+.auth-tab.active{background:var(--bg2);color:var(--text)}
+.form-group{margin-bottom:16px}
+.form-label{font-size:11px;color:var(--dim);display:block;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.5px}
+.form-input{width:100%;background:var(--bg);border:0.5px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text);font-size:14px;font-family:inherit;transition:border-color 0.2s}
+.form-input:focus{outline:none;border-color:var(--accent)}
+.auth-btn{width:100%;background:var(--accent);border:none;color:#000;padding:12px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;margin-top:8px;transition:opacity 0.2s}
+.auth-btn:hover{opacity:0.9}
+.auth-btn:disabled{opacity:0.5;cursor:not-allowed}
+.auth-msg{font-size:13px;margin-top:12px;padding:10px 12px;border-radius:6px;display:none}
+.auth-msg.error{background:#2a1515;color:var(--loss);display:block}
+.auth-msg.success{background:var(--accent-dim);color:var(--accent);display:block}
+
+/* APP */
+#app{display:none;flex-direction:row;min-height:100vh}
+.sidebar{width:210px;min-height:100vh;background:var(--bg2);border-right:0.5px solid var(--border);display:flex;flex-direction:column;padding:16px 0;flex-shrink:0;position:fixed;left:0;top:0;bottom:0;z-index:10}
+.logo{display:flex;align-items:center;gap:8px;padding:0 16px 24px;font-size:15px;font-weight:600;color:var(--accent)}
+.logo-icon{width:26px;height:26px;background:var(--accent);border-radius:6px;display:flex;align-items:center;justify-content:center}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 16px;font-size:13px;color:var(--muted);cursor:pointer;border-left:2px solid transparent;transition:all 0.15s;user-select:none}
+.nav-item:hover{color:var(--text);background:var(--bg3)}
+.nav-item.active{color:var(--accent);border-left-color:var(--accent);background:#1c1a14}
+.nav-bottom{margin-top:auto;padding:16px}
+.user-info{font-size:11px;color:var(--dim);margin-bottom:8px;word-break:break-all}
+.signout-btn{width:100%;background:transparent;border:0.5px solid var(--border);color:var(--muted);padding:8px;border-radius:6px;font-size:12px;cursor:pointer}
+.signout-btn:hover{border-color:var(--loss);color:var(--loss)}
+.main{flex:1;margin-left:210px;background:var(--bg);min-height:100vh;overflow:auto}
+.page{display:none;padding:24px}
+.page.active{display:block}
+
+/* TABLE */
+.table-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.page-heading{font-size:16px;font-weight:600}
+.trade-count{background:var(--bg3);color:var(--muted);font-size:11px;padding:2px 8px;border-radius:10px;margin-left:8px}
+.add-btn{background:var(--accent);color:#000;border:none;padding:8px 14px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer}
+.add-btn:hover{opacity:0.9}
+.filter-btn{background:transparent;border:0.5px solid var(--border);color:var(--muted);padding:8px 14px;border-radius:6px;font-size:12px;cursor:pointer}
+.table-wrap{overflow-x:auto}
+.trade-table{width:100%;border-collapse:collapse;font-size:11.5px}
+.trade-table th{text-align:left;color:var(--dim);font-weight:400;padding:8px 10px;border-bottom:0.5px solid #1e1e1e;white-space:nowrap;font-size:10.5px;letter-spacing:0.3px}
+.trade-table td{padding:9px 10px;border-bottom:0.5px solid #181818;color:#ccc;white-space:nowrap}
+.trade-table tr:hover td{background:var(--bg2)}
+.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:500}
+.badge-win{background:var(--accent-dim);color:var(--accent)}
+.badge-loss{background:#2a1515;color:var(--loss)}
+.view-btn{background:transparent;border:0.5px solid var(--border);color:var(--muted);padding:3px 10px;border-radius:4px;font-size:11px;cursor:pointer}
+.view-btn:hover{border-color:var(--accent);color:var(--accent)}
+.del-btn{background:transparent;border:none;color:#333;padding:3px 6px;font-size:14px;cursor:pointer}
+.del-btn:hover{color:var(--loss)}
+
+/* STAT CARDS */
+.stat-grid{display:grid;gap:12px;margin-bottom:16px}
+.stat-card{background:var(--bg2);border:0.5px solid var(--border);border-radius:8px;padding:14px}
+.stat-label{font-size:11px;color:var(--dim);margin-bottom:6px}
+.stat-value{font-size:20px;font-weight:600}
+.stat-sub{font-size:11px;color:var(--dim);margin-top:3px}
+
+/* CHARTS */
+.chart-section{background:var(--bg2);border:0.5px solid var(--border);border-radius:8px;padding:16px;margin-bottom:16px}
+.chart-title{font-size:13px;font-weight:500;margin-bottom:14px}
+.bar-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.bar-label{font-size:12px;color:var(--muted);width:130px;flex-shrink:0;text-align:right}
+.bar-track{flex:1;background:#1e1e1e;border-radius:3px;height:20px;overflow:hidden}
+.bar-fill{height:100%;border-radius:3px;background:var(--accent);transition:width 0.5s}
+.bar-fill.red{background:var(--loss)}
+.bar-pct{font-size:12px;color:var(--muted);width:40px;text-align:right}
+
+/* NOTE SECTIONS */
+.note-section{background:var(--bg2);border:0.5px solid var(--border);border-radius:8px;padding:14px;margin-bottom:12px}
+.note-title{font-size:12px;color:var(--accent);margin-bottom:8px;font-weight:500}
+.note-textarea{width:100%;background:var(--bg);border:0.5px solid var(--border);border-radius:6px;padding:8px;color:var(--text);font-size:12px;font-family:inherit;resize:vertical;min-height:60px}
+.note-textarea:focus{outline:none;border-color:var(--accent)}
+.note-placeholder{font-size:12px;color:var(--dim);font-style:italic}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:100;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--bg2);border:0.5px solid #333;border-radius:12px;padding:24px;width:580px;max-height:85vh;overflow-y:auto}
+.modal-title{font-size:16px;font-weight:600;margin-bottom:20px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-group-m{display:flex;flex-direction:column;gap:5px}
+.form-group-m.full{grid-column:1/-1}
+.form-label-m{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:0.3px}
+.form-input-m{background:var(--bg);border:0.5px solid var(--border);border-radius:6px;padding:8px 10px;color:var(--text);font-size:13px;font-family:inherit}
+.form-input-m:focus{outline:none;border-color:var(--accent)}
+.form-select-m{background:var(--bg);border:0.5px solid var(--border);border-radius:6px;padding:8px 10px;color:var(--text);font-size:13px;font-family:inherit}
+.modal-actions{display:flex;gap:10px;margin-top:20px;justify-content:flex-end}
+.btn-cancel{background:transparent;border:0.5px solid var(--border);color:var(--muted);padding:8px 16px;border-radius:6px;font-size:13px;cursor:pointer}
+.btn-save{background:var(--accent);border:none;color:#000;padding:8px 20px;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer}
+
+/* AI */
+.ai-loading{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;padding:20px 0}
+.spinner{width:16px;height:16px;border:2px solid #333;border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ai-section{background:var(--bg2);border:0.5px solid var(--border);border-radius:8px;padding:16px;margin-bottom:16px}
+.ai-section-title{font-size:13px;font-weight:500;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.ai-item{display:flex;gap:8px;margin-bottom:10px;font-size:12px;line-height:1.7;color:#ccc}
+.ai-dot{width:5px;height:5px;border-radius:50%;background:var(--accent);margin-top:7px;flex-shrink:0}
+.ai-dot.red{background:var(--loss)}
+.ai-dot.gray{background:var(--dim)}
+.action-num{width:22px;height:22px;border-radius:50%;background:var(--accent);color:#000;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px}
+
+/* PERF RADAR */
+.perf-row{display:flex;align-items:center;gap:8px;margin-bottom:9px;font-size:12px}
+.perf-name{color:var(--dim);width:100px;flex-shrink:0}
+.perf-bar{flex:1;background:#1e1e1e;border-radius:2px;height:6px}
+.perf-bar-fill{height:100%;border-radius:2px;background:var(--accent)}
+.perf-val{color:var(--muted);width:50px;text-align:right;font-size:11px}
+
+/* CALENDAR */
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal-hd{font-size:10px;color:var(--dim);text-align:center;padding:3px}
+.cal-day{aspect-ratio:1;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--dim);cursor:pointer}
+.cal-day.has-trade{background:var(--accent-dim);color:var(--accent)}
+.cal-day.today{border:1px solid var(--accent);color:var(--accent)}
+
+/* WEEK BARS */
+.week-bars{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:6px}
+.week-bar{background:#1e1e1e;border-radius:4px;height:32px;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--dim)}
+.week-bar.w{background:var(--accent-dim);color:var(--accent);font-weight:600}
+.week-bar.l{background:#2a1515;color:var(--loss)}
+.week-days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:10px;color:#333}
+
+/* DONUT */
+.donut-wrap{display:flex;align-items:center;gap:20px}
+.legend-item{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:12px;color:var(--muted)}
+.legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+
+/* SETTINGS */
+.settings-section{background:var(--bg2);border:0.5px solid var(--border);border-radius:8px;padding:16px;margin-bottom:16px}
+.settings-label{font-size:12px;color:var(--muted);margin-bottom:12px}
+.color-swatches{display:flex;gap:8px;flex-wrap:wrap}
+.swatch{width:28px;height:28px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:border-color 0.2s}
+.swatch.active{border-color:#fff}
+.cur-btns{display:flex;gap:8px;flex-wrap:wrap}
+.cur-btn{padding:6px 14px;border-radius:6px;font-size:12px;border:0.5px solid var(--border);background:transparent;color:var(--muted);cursor:pointer}
+.cur-btn.active{background:var(--accent);color:#000;border-color:var(--accent);font-weight:600}
+
+/* API key warning */
+.api-warn{background:#1a1f0f;border:0.5px solid #3a3a1a;border-radius:8px;padding:14px;margin-bottom:20px}
+.api-row{display:flex;gap:8px;align-items:center;margin-top:8px}
+.api-input{flex:1;background:var(--bg);border:0.5px solid var(--border);border-radius:6px;padding:8px 10px;color:var(--text);font-size:12px;font-family:monospace}
+.api-btn{background:var(--accent);border:none;color:#000;padding:8px 14px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer}
+
+.loading-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;color:var(--muted);font-size:14px;gap:10px}
+
+/* REVIEW PANEL */
+.review-panel{display:none;position:fixed;top:0;right:0;bottom:0;width:580px;background:var(--bg2);border-left:0.5px solid var(--border);z-index:50;overflow-y:auto;transform:translateX(100%);transition:transform 0.3s ease}
+.review-panel.open{display:block;transform:translateX(0)}
+.review-panel-header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:0.5px solid var(--border);position:sticky;top:0;background:var(--bg2);z-index:1}
+.review-panel-back{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer;border:none;background:none}
+.review-panel-back:hover{color:var(--text)}
+.review-trade-summary{background:var(--bg);border:0.5px solid var(--border);border-radius:10px;padding:18px;margin:16px 20px}
+.summary-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px}
+.summary-item{font-size:12px}
+.summary-item-label{color:var(--dim);margin-bottom:3px}
+.summary-item-value{font-weight:600;color:var(--text)}
+.review-field{margin:0 20px 12px}
+.review-field-title{font-size:12px;color:var(--accent);font-weight:500;margin-bottom:6px}
+.review-field-text{font-size:13px;color:#ccc;line-height:1.6}
+.review-textarea{width:100%;background:var(--bg);border:0.5px solid var(--border);border-radius:6px;padding:10px 12px;color:var(--text);font-size:13px;font-family:inherit;resize:vertical;min-height:70px;line-height:1.6}
+.review-textarea:focus{outline:none;border-color:var(--accent)}
+.review-actions{padding:16px 20px;border-top:0.5px solid var(--border);position:sticky;bottom:0;background:var(--bg2);display:flex;gap:10px}
+.review-saved-badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--accent);background:var(--accent-dim);padding:2px 8px;border-radius:10px;margin-left:8px}
+
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loading-screen" class="loading-screen">
+  <div class="spinner"></div> Loading your journal...
+</div>
+
+<!-- AUTH -->
+<div id="auth-screen" style="display:none">
+  <div class="auth-box">
+    <div class="auth-logo">
+      <div class="auth-logo-icon">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 12L6 7L9 9.5L14 3" stroke="#000" stroke-width="2" stroke-linecap="round"/></svg>
+      </div>
+      <span>Forex Journal</span>
+    </div>
+    <div class="auth-title">Welcome back</div>
+    <div class="auth-sub">Sign in to access your trading journal</div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchTab('login')">Sign In</button>
+      <button class="auth-tab" onclick="switchTab('signup')">Sign Up</button>
+    </div>
+    <div id="login-form">
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input class="form-input" type="email" id="login-email" placeholder="you@example.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="form-input" type="password" id="login-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <button class="auth-btn" id="login-btn" onclick="doLogin()">Sign In</button>
+    </div>
+    <div id="signup-form" style="display:none">
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input class="form-input" type="email" id="signup-email" placeholder="you@example.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="form-input" type="password" id="signup-pass" placeholder="Min 6 characters" onkeydown="if(event.key==='Enter')doSignup()">
+      </div>
+      <button class="auth-btn" id="signup-btn" onclick="doSignup()">Create Account</button>
+    </div>
+    <div class="auth-msg" id="auth-msg"></div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <div class="sidebar">
+    <div class="logo">
+      <div class="logo-icon">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 10L5 6L8 8L12 3" stroke="#000" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </div>
+      Forex Journal
+    </div>
+    <div class="nav-item active" onclick="showPage('journal',this)">📋 Journal</div>
+    <div class="nav-item" onclick="showPage('daily',this)">📅 Daily Review</div>
+    <div class="nav-item" onclick="showPage('weekly',this)">📆 Weekly Review</div>
+    <div class="nav-item" onclick="showPage('stats',this)">📊 Statistics</div>
+    <div class="nav-item" onclick="showPage('ai',this)">✨ AI Analysis</div>
+    <div class="nav-item" onclick="showPage('settings',this)">⚙️ Settings</div>
+    <div class="nav-bottom">
+      <div class="user-info" id="user-email-display"></div>
+      <button class="signout-btn" onclick="doSignout()">Sign Out</button>
+    </div>
+  </div>
+
+  <div class="main">
+
+    <!-- JOURNAL -->
+    <div id="page-journal" class="page active">
+      <div class="table-header">
+        <div style="display:flex;align-items:center">
+          <span class="page-heading">Trade Log</span>
+          <span class="trade-count" id="trade-count">0 trades</span>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="filter-btn" onclick="exportCSV()">⬇ Export CSV</button>
+          <button class="add-btn" onclick="openModal()">+ Add Trade</button>
+        </div>
+      </div>
+      <div id="journal-loading" class="ai-loading"><div class="spinner"></div> Loading trades...</div>
+      <div class="table-wrap" id="table-wrap" style="display:none">
+        <table class="trade-table">
+          <thead>
+            <tr>
+              <th>#</th><th>ENTRY TIME</th><th>EXIT TIME</th><th>SESSION</th><th>PAIR</th><th>DIRECTION</th><th>ENTRY</th><th>EXIT</th><th>LEVEL</th><th>SL</th><th>TP</th><th>CLOSE</th><th>R:R</th><th>RESULT</th><th>CONFIDENCE</th><th>MAX MOVE</th><th>P&L</th><th>FLOW</th><th>REVIEW</th><th>DEL</th>
+            </tr>
+          </thead>
+          <tbody id="trade-tbody"></tbody>
+        </table>
+      </div>
+      <div id="no-trades" style="display:none;text-align:center;padding:60px 0;color:var(--dim);font-size:14px">
+        No trades yet — click <strong style="color:var(--accent)">+ Add Trade</strong> to log your first trade
+      </div>
+    </div>
+
+    <!-- DAILY REVIEW -->
+    <div id="page-daily" class="page">
+      <div style="display:flex;gap:20px">
+        <div style="flex:1">
+          <div style="font-size:18px;font-weight:600;margin-bottom:16px" id="daily-date"></div>
+          <div id="daily-trades"></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px">
+            <div class="note-section"><div class="note-title">Fundamentals for the Day</div><textarea class="note-textarea" id="note-fund" placeholder="Economic news, events..."></textarea></div>
+            <div class="note-section"><div class="note-title">Expectations / Outlook</div><textarea class="note-textarea" id="note-exp" placeholder="What were you expecting..."></textarea></div>
+            <div class="note-section"><div class="note-title">What Actually Happened?</div><textarea class="note-textarea" id="note-what" placeholder="How did the market move..."></textarea></div>
+            <div class="note-section"><div class="note-title">Lessons or Notes</div><textarea class="note-textarea" id="note-lesson" placeholder="What did you learn..."></textarea></div>
+          </div>
+          <button class="add-btn" style="width:100%;margin-top:16px;padding:12px" onclick="saveDailyReview()">💾 Save Daily Review</button>
+          <div id="daily-save-msg" style="display:none;text-align:center;color:var(--accent);font-size:13px;margin-top:8px">Review saved!</div>
+        </div>
+        <div style="width:200px;flex-shrink:0">
+          <div style="background:var(--bg2);border:0.5px solid var(--border);border-radius:8px;padding:14px;margin-bottom:12px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+              <span style="font-size:12px;color:var(--muted)" id="cal-month-label"></span>
+              <div style="display:flex;gap:4px">
+                <button style="background:none;border:none;color:var(--muted);cursor:pointer" onclick="calPrev()">‹</button>
+                <button style="background:none;border:none;color:var(--muted);cursor:pointer" onclick="calNext()">›</button>
+              </div>
+            </div>
+            <div class="cal-grid" id="mini-cal"></div>
+          </div>
+          <div style="background:var(--bg2);border:0.5px solid var(--border);border-radius:8px;padding:14px">
+            <div style="font-size:12px;color:var(--muted);margin-bottom:10px">This Week</div>
+            <div class="week-bars" id="week-bars-daily"></div>
+            <div class="week-days"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- WEEKLY REVIEW -->
+    <div id="page-weekly" class="page">
+      <div style="font-size:18px;font-weight:600;margin-bottom:16px" id="weekly-title"></div>
+      <div class="stat-grid" style="grid-template-columns:repeat(3,1fr)">
+        <div class="stat-card"><div class="stat-label">Trades This Week</div><div class="stat-value" id="w-trades">—</div></div>
+        <div class="stat-card"><div class="stat-label">Win Rate</div><div class="stat-value" style="color:var(--accent)" id="w-wr">—</div></div>
+        <div class="stat-card"><div class="stat-label">Total R</div><div class="stat-value" style="color:var(--accent)" id="w-r">—</div></div>
+      </div>
+      <div class="chart-section">
+        <div class="chart-title">Performance Radar — Trading Score: <span style="color:var(--accent)" id="w-score">—</span></div>
+        <div style="display:flex;gap:20px;align-items:center">
+          <svg width="110" height="110" viewBox="0 0 110 110">
+            <polygon points="55,10 90,30 90,80 55,100 20,80 20,30" fill="none" stroke="#2a2a2a" stroke-width="1"/>
+            <polygon points="55,25 75,38 75,72 55,85 35,72 35,38" fill="none" stroke="#2a2a2a" stroke-width="1"/>
+            <polygon points="55,40 65,47 65,63 55,70 45,63 45,47" fill="none" stroke="#2a2a2a" stroke-width="1"/>
+            <polygon id="radar-shape" points="55,18 82,48 70,82 40,82 28,48" fill="rgba(245,166,35,0.15)" stroke="#f5a623" stroke-width="1.5"/>
+            <text x="55" y="8" text-anchor="middle" font-size="8" fill="#555">Win Rate</text>
+            <text x="94" y="33" font-size="8" fill="#555">Profit</text>
+            <text x="94" y="78" font-size="8" fill="#555">Avg R:R</text>
+            <text x="55" y="108" text-anchor="middle" font-size="8" fill="#555">Expect.</text>
+            <text x="2" y="78" font-size="8" fill="#555">Consist.</text>
+            <text x="2" y="33" font-size="8" fill="#555">Discip.</text>
+          </svg>
+          <div style="flex:1" id="radar-rows"></div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="note-section"><div class="note-title">Trade Review</div><textarea class="note-textarea" id="w-review" placeholder="How did your trading go this week..."></textarea></div>
+        <div class="note-section"><div class="note-title">How were your emotions?</div><textarea class="note-textarea" id="w-emotions" placeholder="Calm, anxious, overconfident..."></textarea></div>
+        <div class="note-section"><div class="note-title">Key Lessons Learnt</div><textarea class="note-textarea" id="w-lessons" placeholder="Patterns, mistakes, discoveries..."></textarea></div>
+        <div class="note-section"><div class="note-title">Did you improve from last week?</div><textarea class="note-textarea" id="w-improve" placeholder="Yes/No and why..."></textarea></div>
+        <div class="note-section" style="grid-column:1/-1"><div class="note-title">What to improve next week?</div><textarea class="note-textarea" id="w-next" placeholder="Specific goals and rules..."></textarea></div>
+      </div>
+      <button class="add-btn" style="width:100%;margin-top:16px;padding:12px" onclick="saveWeeklyReview()">💾 Save Weekly Review</button>
+      <div id="weekly-save-msg" style="display:none;text-align:center;color:var(--accent);font-size:13px;margin-top:8px">Review saved!</div>
+    </div>
+
+    <!-- STATISTICS -->
+    <div id="page-stats" class="page">
+      <div style="display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap">
+        <button class="cur-btn active" onclick="filterStats('all',this)">All Time</button>
+        <button class="cur-btn" onclick="filterStats('week',this)">This Week</button>
+        <button class="cur-btn" onclick="filterStats('month',this)">This Month</button>
+      </div>
+      <div class="stat-grid" style="grid-template-columns:repeat(4,1fr)">
+        <div class="stat-card"><div class="stat-label">Win Rate</div><div class="stat-value" style="color:var(--accent)" id="s-wr">—</div><div class="stat-sub" id="s-wr-sub"></div></div>
+        <div class="stat-card"><div class="stat-label">Total Trades</div><div class="stat-value" id="s-total">—</div></div>
+        <div class="stat-card"><div class="stat-label">Avg R:R</div><div class="stat-value" style="color:var(--accent)" id="s-rr">—</div></div>
+        <div class="stat-card"><div class="stat-label">Total R</div><div class="stat-value" style="color:var(--accent)" id="s-tr">—</div></div>
+      </div>
+      <div class="stat-grid" style="grid-template-columns:repeat(4,1fr)">
+        <div class="stat-card"><div class="stat-label">Best Day</div><div class="stat-value" style="font-size:15px;color:var(--accent)" id="s-best">—</div></div>
+        <div class="stat-card"><div class="stat-label">Worst Day</div><div class="stat-value" style="font-size:15px" id="s-worst">—</div></div>
+        <div class="stat-card"><div class="stat-label">Best Pair</div><div class="stat-value" style="font-size:15px;color:var(--accent)" id="s-bpair">—</div></div>
+        <div class="stat-card"><div class="stat-label">Win Streak</div><div class="stat-value" id="s-streak">—</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div class="chart-section">
+          <div class="chart-title">Win Rate by Confidence</div>
+          <div id="conf-chart"></div>
+        </div>
+        <div class="chart-section">
+          <div class="chart-title">Win Rate by Level Refinement</div>
+          <div id="level-chart"></div>
+        </div>
+        <div class="chart-section">
+          <div class="chart-title">Trades by Pair</div>
+          <div id="pair-chart"></div>
+        </div>
+        <div class="chart-section">
+          <div class="chart-title">Win Rate by Session</div>
+          <div id="session-chart"></div>
+        </div>
+        <div class="chart-section">
+          <div class="chart-title">Outcome Distribution</div>
+          <div class="donut-wrap" id="donut-wrap">
+            <svg width="80" height="80" viewBox="0 0 80 80" id="donut-svg">
+              <circle cx="40" cy="40" r="28" fill="none" stroke="#222" stroke-width="12"/>
+              <circle cx="40" cy="40" r="28" fill="none" stroke="var(--accent)" stroke-width="12" id="donut-arc" stroke-dasharray="0 175.9" stroke-dashoffset="44" transform="rotate(-90 40 40)"/>
+            </svg>
+            <div id="donut-legend"></div>
+          </div>
+        </div>
+        <div class="chart-section">
+          <div class="chart-title">Win Rate by Market Flow</div>
+          <div id="flow-chart"></div>
+        </div>
+      </div>
+      <div class="chart-section">
+        <div class="chart-title">Equity Curve <span style="float:right;font-size:12px;color:var(--accent)" id="equity-pct">+0R</span></div>
+        <canvas id="equity-canvas" width="800" height="80" style="width:100%;height:80px"></canvas>
+      </div>
+    </div>
+
+    <!-- AI ANALYSIS -->
+    <div id="page-ai" class="page">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px">
+        <div>
+          <div style="font-size:18px;font-weight:600">✨ AI Analysis</div>
+          <div style="font-size:12px;color:var(--dim);margin-top:4px" id="ai-subtitle">Pattern recognition + projection</div>
+        </div>
+        <button class="add-btn" onclick="runAIAnalysis()" id="ai-run-btn">⟳ Re-analyse</button>
+      </div>
+      <div class="api-warn" id="api-warn">
+        <div style="font-size:12px;color:#a0a020">⚠ Enter your Anthropic API key to enable AI analysis</div>
+        <div class="api-row">
+          <input class="api-input" type="password" id="api-key-input" placeholder="sk-ant-...">
+          <button class="api-btn" onclick="saveApiKey()">Save</button>
+        </div>
+        <div style="font-size:11px;color:var(--dim);margin-top:6px">Free at <a href="https://console.anthropic.com" target="_blank" style="color:var(--accent)">console.anthropic.com</a> — stored in this session only</div>
+      </div>
+      <div id="ai-output">
+        <div style="color:var(--dim);font-size:13px;padding:40px 0;text-align:center">Add your API key above and click Re-analyse to get AI-powered insights</div>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div id="page-settings" class="page">
+      <div style="font-size:18px;font-weight:600;margin-bottom:4px">Settings</div>
+      <div style="font-size:13px;color:var(--dim);margin-bottom:20px">Customize your journal</div>
+      <div class="settings-section">
+        <div class="settings-label">Account Currency</div>
+        <div class="cur-btns">
+          <button class="cur-btn active" onclick="setCur(this)">$ USD</button>
+          <button class="cur-btn" onclick="setCur(this)">€ EUR</button>
+          <button class="cur-btn" onclick="setCur(this)">£ GBP</button>
+          <button class="cur-btn" onclick="setCur(this)">¥ JPY</button>
+          <button class="cur-btn" onclick="setCur(this)">A$ AUD</button>
+          <button class="cur-btn" onclick="setCur(this)">NZ$ NZD</button>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-label">Accent Colour</div>
+        <div class="color-swatches">
+          <div class="swatch active" style="background:#f5a623" onclick="setAccent('#f5a623',this)"></div>
+          <div class="swatch" style="background:#3b82f6" onclick="setAccent('#3b82f6',this)"></div>
+          <div class="swatch" style="background:#22c55e" onclick="setAccent('#22c55e',this)"></div>
+          <div class="swatch" style="background:#a855f7" onclick="setAccent('#a855f7',this)"></div>
+          <div class="swatch" style="background:#ec4899" onclick="setAccent('#ec4899',this)"></div>
+          <div class="swatch" style="background:#06b6d4" onclick="setAccent('#06b6d4',this)"></div>
+          <div class="swatch" style="background:#ef4444" onclick="setAccent('#ef4444',this)"></div>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-label">Export Data</div>
+        <button class="add-btn" onclick="exportCSV()">⬇ Export Trades as CSV</button>
+      </div>
+      <div class="settings-section">
+        <div class="settings-label">Account</div>
+        <div class="user-info" id="settings-email" style="font-size:13px;color:var(--muted);margin-bottom:12px"></div>
+        <button class="signout-btn" style="width:auto;padding:8px 20px" onclick="doSignout()">Sign Out</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- TRADE REVIEW PANEL -->
+<div class="review-panel" id="review-panel">
+  <div class="review-panel-header">
+    <button class="review-panel-back" onclick="closeReview()">← Back to Journal</button>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span id="review-saved-indicator" style="display:none" class="review-saved-badge">✓ Reviewed</span>
+      <button class="add-btn" onclick="saveReview()" id="review-save-btn">💾 Save Review</button>
+    </div>
+  </div>
+  <div class="review-trade-summary">
+    <div style="font-size:16px;font-weight:600;margin-bottom:4px">Trade Summary</div>
+    <div class="summary-grid">
+      <div class="summary-item"><div class="summary-item-label">Pair</div><div class="summary-item-value" id="rv-pair">—</div></div>
+      <div class="summary-item"><div class="summary-item-label">Direction</div><div class="summary-item-value" id="rv-dir">—</div></div>
+      <div class="summary-item"><div class="summary-item-label">Result</div><div class="summary-item-value" id="rv-result">—</div></div>
+      <div class="summary-item"><div class="summary-item-label">R:R</div><div class="summary-item-value" id="rv-rr" style="color:var(--accent)">—</div></div>
+      <div class="summary-item"><div class="summary-item-label">Date & Time</div><div class="summary-item-value" id="rv-entry" style="font-size:11px;font-weight:400">—</div></div>
+      <div class="summary-item"><div class="summary-item-label">Session</div><div class="summary-item-value" id="rv-session" style="font-size:11px;font-weight:400">—</div></div>
+      <div class="summary-item"><div class="summary-item-label">Entry Price</div><div class="summary-item-value" id="rv-eprice">—</div></div>
+      <div class="summary-item"><div class="summary-item-label">SL / TP</div><div class="summary-item-value" id="rv-sltp">—</div></div>
+      <div class="summary-item"><div class="summary-item-label">Exit Time</div><div class="summary-item-value" id="rv-exit" style="font-size:11px;font-weight:400">—</div></div>
+      <div class="summary-item"><div class="summary-item-label">Profit</div><div class="summary-item-value" id="rv-pl">—</div></div>
+      <div class="summary-item"><div class="summary-item-label">Confidence</div><div class="summary-item-value" id="rv-conf">—</div></div>
+      <div class="summary-item"><div class="summary-item-label">Level</div><div class="summary-item-value" id="rv-level">—</div></div>
+    </div>
+  </div>
+  <div class="review-field"><div class="review-field-title">Why did you take this trade?</div><textarea class="review-textarea" id="rv-why" placeholder="Describe your reason for entry — confluences, market context, setup..."></textarea></div>
+  <div class="review-field"><div class="review-field-title">How did the trade perform?</div><textarea class="review-textarea" id="rv-perform" placeholder="Did it go as planned? Where did price go, how did you manage it..."></textarea></div>
+  <div class="review-field"><div class="review-field-title">How were your emotions?</div><textarea class="review-textarea" id="rv-emotions" placeholder="Calm, anxious, FOMO, confident, hesitant..."></textarea></div>
+  <div class="review-field"><div class="review-field-title">Key lessons learnt</div><textarea class="review-textarea" id="rv-lessons" placeholder="What would you do differently? What did this teach you..."></textarea></div>
+  <div class="review-field"><div class="review-field-title">Mistakes Made</div><textarea class="review-textarea" id="rv-mistakes" placeholder="Early exit, wrong SL, late entry, broke rules..."></textarea></div>
+  <div class="review-field"><div class="review-field-title">Notes</div><textarea class="review-textarea" id="rv-notes" placeholder="Any other observations..."></textarea></div>
+  <div class="review-field" style="margin-bottom:80px"><div class="review-field-title">Daily Market Review</div><textarea class="review-textarea" id="rv-market" placeholder="What was happening in the broader market that day..."></textarea></div>
+  <div class="review-actions">
+    <button class="btn-save" style="flex:1;padding:12px" onclick="saveReview()">💾 Save Review</button>
+  </div>
+</div>
+<div id="review-backdrop" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:49" onclick="closeReview()"></div>
+
+<!-- ADD TRADE MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-title">Add Trade</div>
+    <div class="form-grid">
+      <div class="form-group-m"><label class="form-label-m">Entry Time</label><input class="form-input-m" type="datetime-local" id="f-entry"></div>
+      <div class="form-group-m"><label class="form-label-m">Exit Time</label><input class="form-input-m" type="datetime-local" id="f-exit"></div>
+      <div class="form-group-m"><label class="form-label-m">Session</label>
+        <select class="form-select-m" id="f-session"><option>London/NY Overlap</option><option>London</option><option>New York</option><option>Tokyo</option><option>Sydney</option></select>
+      </div>
+      <div class="form-group-m"><label class="form-label-m">Pair</label><input class="form-input-m" id="f-pair" placeholder="GBP/USD"></div>
+      <div class="form-group-m"><label class="form-label-m">Direction</label>
+        <select class="form-select-m" id="f-dir"><option>Long</option><option>Short</option></select>
+      </div>
+      <div class="form-group-m"><label class="form-label-m">Risk %</label><input class="form-input-m" id="f-risk" type="number" step="0.1" placeholder="1.0"></div>
+      <div class="form-group-m"><label class="form-label-m">Entry Price</label><input class="form-input-m" id="f-eprice" type="number" step="0.00001"></div>
+      <div class="form-group-m"><label class="form-label-m">Exit Price</label><input class="form-input-m" id="f-xprice" type="number" step="0.00001"></div>
+      <div class="form-group-m"><label class="form-label-m">Level Refinement</label>
+        <select class="form-select-m" id="f-level"><option>Daily</option><option>4hr</option><option>1hr</option><option>15min</option></select>
+      </div>
+      <div class="form-group-m"><label class="form-label-m">SL (pips)</label><input class="form-input-m" id="f-sl" type="number"></div>
+      <div class="form-group-m"><label class="form-label-m">TP (pips)</label><input class="form-input-m" id="f-tp" type="number"></div>
+      <div class="form-group-m"><label class="form-label-m">Actual Close (pips)</label><input class="form-input-m" id="f-ac" type="number"></div>
+      <div class="form-group-m"><label class="form-label-m">R:R</label><input class="form-input-m" id="f-rr" type="number" step="0.01"></div>
+      <div class="form-group-m"><label class="form-label-m">Result</label>
+        <select class="form-select-m" id="f-result"><option>Win</option><option>Loss</option><option>Breakeven</option></select>
+      </div>
+      <div class="form-group-m"><label class="form-label-m">Confidence</label>
+        <select class="form-select-m" id="f-conf"><option>High</option><option>Medium</option><option>Low</option></select>
+      </div>
+      <div class="form-group-m"><label class="form-label-m">Max Move (pips)</label><input class="form-input-m" id="f-mm" type="number"></div>
+      <div class="form-group-m"><label class="form-label-m">Market Flow</label>
+        <select class="form-select-m" id="f-flow"><option>Dollar Driven</option><option>Currency Driven</option></select>
+      </div>
+      <div class="form-group-m full"><label class="form-label-m">Profit / Loss ($)</label><input class="form-input-m" id="f-pl" type="number" step="0.01" placeholder="Optional"></div>
+      <div class="form-group-m full"><label class="form-label-m">Notes</label><textarea class="form-input-m" id="f-notes" rows="2" placeholder="Setup description, mistakes, observations..."></textarea></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" onclick="saveTrade()" id="save-trade-btn">Save Trade</button>
+    </div>
+    <div id="save-error" style="color:var(--loss);font-size:12px;margin-top:8px;display:none"></div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://mzywmekmlagedltkiste.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_rsOK3qFvI-4QGSFkYzzSQQ_v2QRlzUB';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let trades = [];
+let currentUser = null;
+let anthropicKey = '';
+let calYear = new Date().getFullYear();
+let calMonth = new Date().getMonth();
+let statsFilter = 'all';
+
+// INIT
+async function init(){
+  const { data: { session } } = await sb.auth.getSession();
+  if(session){
+    currentUser = session.user;
+    showApp();
+  } else {
+    document.getElementById('loading-screen').style.display = 'none';
+    document.getElementById('auth-screen').style.display = 'flex';
+  }
+  sb.auth.onAuthStateChange((event, session) => {
+    if(session){ currentUser = session.user; showApp(); }
+    else { showAuth(); }
+  });
+}
+
+function showApp(){
+  document.getElementById('loading-screen').style.display = 'none';
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  document.getElementById('user-email-display').textContent = currentUser.email;
+  document.getElementById('settings-email').textContent = currentUser.email;
+  loadTrades();
+}
+
+function showAuth(){
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('auth-screen').style.display = 'flex';
+  currentUser = null; trades = [];
+}
+
+// AUTH
+function switchTab(t){
+  document.getElementById('login-form').style.display = t==='login'?'block':'none';
+  document.getElementById('signup-form').style.display = t==='signup'?'block':'none';
+  document.querySelectorAll('.auth-tab').forEach((b,i)=>b.classList.toggle('active',(i===0&&t==='login')||(i===1&&t==='signup')));
+  document.getElementById('auth-msg').style.display='none';
+}
+
+function showAuthMsg(msg, type){
+  const el = document.getElementById('auth-msg');
+  el.textContent = msg; el.className = 'auth-msg '+type;
+}
+
+async function doLogin(){
+  const email = document.getElementById('login-email').value.trim();
+  const pass = document.getElementById('login-pass').value;
+  if(!email||!pass){ showAuthMsg('Please fill in all fields','error'); return; }
+  const btn = document.getElementById('login-btn');
+  btn.disabled = true; btn.textContent = 'Signing in...';
+  const { error } = await sb.auth.signInWithPassword({ email, password: pass });
+  btn.disabled = false; btn.textContent = 'Sign In';
+  if(error) showAuthMsg(error.message,'error');
+}
+
+async function doSignup(){
+  const email = document.getElementById('signup-email').value.trim();
+  const pass = document.getElementById('signup-pass').value;
+  if(!email||!pass){ showAuthMsg('Please fill in all fields','error'); return; }
+  if(pass.length < 6){ showAuthMsg('Password must be at least 6 characters','error'); return; }
+  const btn = document.getElementById('signup-btn');
+  btn.disabled = true; btn.textContent = 'Creating account...';
+  const { error } = await sb.auth.signUp({ email, password: pass });
+  btn.disabled = false; btn.textContent = 'Create Account';
+  if(error) showAuthMsg(error.message,'error');
+  else showAuthMsg('Account created! You can now sign in.','success');
+}
+
+async function doSignout(){
+  await sb.auth.signOut();
+  showAuth();
+}
+
+// TRADES
+async function loadTrades(){
+  document.getElementById('journal-loading').style.display = 'flex';
+  document.getElementById('table-wrap').style.display = 'none';
+  const { data, error } = await sb.from('trades').select('*').eq('user_id', currentUser.id).order('entry_time', { ascending: false });
+  if(!error) trades = data || [];
+  document.getElementById('journal-loading').style.display = 'none';
+  renderTable();
+}
+
+function renderTable(){
+  const tbody = document.getElementById('trade-tbody');
+  document.getElementById('trade-count').textContent = trades.length + ' trades';
+  if(trades.length === 0){
+    document.getElementById('no-trades').style.display = 'block';
+    document.getElementById('table-wrap').style.display = 'none';
+    return;
+  }
+  document.getElementById('no-trades').style.display = 'none';
+  document.getElementById('table-wrap').style.display = 'block';
+  tbody.innerHTML = trades.map((t,i) => `
+    <tr>
+      <td style="color:var(--dim)">${i+1}</td>
+      <td>${t.entry_time||'—'}</td>
+      <td>${t.exit_time||'—'}</td>
+      <td>${t.session||'—'}</td>
+      <td style="font-weight:600;color:var(--text)">${t.pair||'—'}</td>
+      <td>${t.direction||'—'}</td>
+      <td>${t.entry_price||'—'}</td>
+      <td>${t.exit_price||'—'}</td>
+      <td>${t.level_refinement||'—'}</td>
+      <td>${t.sl||'—'}</td>
+      <td>${t.tp||'—'}</td>
+      <td>${t.actual_close||'—'}</td>
+      <td style="color:${t.rr>=1?'var(--accent)':t.rr===0?'var(--loss)':'var(--text)'}">${t.rr||'—'}</td>
+      <td><span class="badge ${t.result==='Win'?'badge-win':t.result==='Loss'?'badge-loss':''}">${t.result||'—'}</span></td>
+      <td>${t.confidence||'—'}</td>
+      <td>${t.max_move||'—'}</td>
+      <td>${t.profit_loss||'—'}</td>
+      <td>${t.market_flow||'—'}</td>
+      <td><button class="view-btn ${t.review_saved?'review-done':''}" onclick="openReview('${t.id}')" style="${t.review_saved?'border-color:var(--accent);color:var(--accent)':''}">${t.review_saved?'✓ View':'Review'}</button></td>
+      <td><button class="del-btn" onclick="deleteTrade('${t.id}')">✕</button></td>
+    </tr>`).join('');
+}
+
+async function deleteTrade(id){
+  if(!confirm('Delete this trade?')) return;
+  await sb.from('trades').delete().eq('id', id);
+  trades = trades.filter(t=>t.id!==id);
+  renderTable();
+  updateAllStats();
+}
+
+function openModal(){
+  document.getElementById('modal').classList.add('open');
+  const now = new Date();
+  const local = new Date(now.getTime() - now.getTimezoneOffset()*60000).toISOString().slice(0,16);
+  document.getElementById('f-entry').value = local;
+  document.getElementById('f-exit').value = local;
+}
+function closeModal(){ document.getElementById('modal').classList.remove('open'); }
+
+async function saveTrade(){
+  const btn = document.getElementById('save-trade-btn');
+  btn.disabled = true; btn.textContent = 'Saving...';
+  const errEl = document.getElementById('save-error');
+  errEl.style.display = 'none';
+  const trade = {
+    user_id: currentUser.id,
+    entry_time: document.getElementById('f-entry').value,
+    exit_time: document.getElementById('f-exit').value,
+    session: document.getElementById('f-session').value,
+    pair: document.getElementById('f-pair').value || null,
+    direction: document.getElementById('f-dir').value,
+    risk: document.getElementById('f-risk').value || null,
+    entry_price: parseFloat(document.getElementById('f-eprice').value) || null,
+    exit_price: parseFloat(document.getElementById('f-xprice').value) || null,
+    level_refinement: document.getElementById('f-level').value,
+    sl: parseFloat(document.getElementById('f-sl').value) || null,
+    tp: parseFloat(document.getElementById('f-tp').value) || null,
+    actual_close: parseFloat(document.getElementById('f-ac').value) || null,
+    rr: parseFloat(document.getElementById('f-rr').value) || null,
+    result: document.getElementById('f-result').value,
+    confidence: document.getElementById('f-conf').value,
+    max_move: document.getElementById('f-mm').value || null,
+    profit_loss: document.getElementById('f-pl').value || null,
+    market_flow: document.getElementById('f-flow').value,
+    notes: document.getElementById('f-notes').value || null
+  };
+  const { data, error } = await sb.from('trades').insert([trade]).select();
+  btn.disabled = false; btn.textContent = 'Save Trade';
+  if(error){ errEl.textContent = error.message; errEl.style.display='block'; return; }
+  trades.unshift(data[0]);
+  closeModal();
+  renderTable();
+  updateAllStats();
+}
+
+// PAGES
+function showPage(p, el){
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  if(el) el.classList.add('active');
+  if(p==='daily') renderDaily();
+  if(p==='weekly') renderWeekly();
+  if(p==='stats') renderStats(statsFilter);
+  if(p==='ai') document.getElementById('ai-subtitle').textContent = trades.length+' completed trades — pattern recognition + projection';
+}
+
+// DAILY
+function renderDaily(){
+  const today = new Date();
+  document.getElementById('daily-date').textContent = today.toLocaleDateString('en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const todayStr = today.toISOString().split('T')[0];
+  const todayTrades = trades.filter(t=>t.entry_time&&t.entry_time.startsWith(todayStr));
+  const container = document.getElementById('daily-trades');
+  if(todayTrades.length===0){
+    container.innerHTML = '<div style="color:var(--dim);font-size:13px;padding:20px 0">No trades today yet</div>';
+  } else {
+    container.innerHTML = todayTrades.map((t,i)=>`
+      <div style="background:var(--bg2);border:0.5px solid var(--border);border-radius:8px;padding:14px;margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <div style="font-size:15px;font-weight:600">Trade ${i+1}</div>
+          <span class="badge ${t.result==='Win'?'badge-win':t.result==='Loss'?'badge-loss':''}">${t.result||'—'}</span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:12px">
+          <div><div style="color:var(--dim)">Pair</div><div style="font-weight:600;margin-top:2px">${t.pair||'—'}</div></div>
+          <div><div style="color:var(--dim)">Direction</div><div style="margin-top:2px">${t.direction||'—'}</div></div>
+          <div><div style="color:var(--dim)">R:R</div><div style="color:var(--accent);font-weight:600;margin-top:2px">${t.rr||'—'}</div></div>
+          <div><div style="color:var(--dim)">Entry</div><div style="margin-top:2px">${t.entry_price||'—'}</div></div>
+          <div><div style="color:var(--dim)">Session</div><div style="margin-top:2px">${t.session||'—'}</div></div>
+          <div><div style="color:var(--dim)">Confidence</div><div style="margin-top:2px">${t.confidence||'—'}</div></div>
+        </div>
+        ${t.notes?`<div style="margin-top:10px;font-size:12px;color:var(--muted);border-top:0.5px solid var(--border);padding-top:8px">${t.notes}</div>`:''}
+      </div>`).join('');
+  }
+  buildCal();
+  buildWeekBars();
+}
+
+function buildCal(){
+  const label = new Date(calYear, calMonth).toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  document.getElementById('cal-month-label').textContent = label;
+  const cal = document.getElementById('mini-cal');
+  const days = ['M','T','W','T','F','S','S'];
+  let html = days.map(d=>`<div class="cal-hd">${d}</div>`).join('');
+  const firstDay = new Date(calYear, calMonth, 1).getDay();
+  const offset = (firstDay+6)%7;
+  const daysInMonth = new Date(calYear, calMonth+1, 0).getDate();
+  const today = new Date();
+  for(let i=0;i<offset;i++) html+=`<div class="cal-day"></div>`;
+  for(let d=1;d<=daysInMonth;d++){
+    const ds = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const hasTrade = trades.some(t=>t.entry_time&&t.entry_time.startsWith(ds));
+    const isToday = d===today.getDate()&&calMonth===today.getMonth()&&calYear===today.getFullYear();
+    html+=`<div class="cal-day${hasTrade?' has-trade':''}${isToday?' today':''}">${d}</div>`;
+  }
+  cal.innerHTML = html;
+}
+function calPrev(){ calMonth--; if(calMonth<0){calMonth=11;calYear--;} buildCal(); }
+function calNext(){ calMonth++; if(calMonth>11){calMonth=0;calYear++;} buildCal(); }
+
+function buildWeekBars(){
+  const today = new Date();
+  const dow = (today.getDay()+6)%7;
+  const monday = new Date(today); monday.setDate(today.getDate()-dow);
+  const bars = document.getElementById('week-bars-daily');
+  if(!bars) return;
+  let html = '';
+  for(let i=0;i<7;i++){
+    const d = new Date(monday); d.setDate(monday.getDate()+i);
+    const ds = d.toISOString().split('T')[0];
+    const dayTrades = trades.filter(t=>t.entry_time&&t.entry_time.startsWith(ds));
+    const wins = dayTrades.filter(t=>t.result==='Win').length;
+    const losses = dayTrades.filter(t=>t.result==='Loss').length;
+    if(dayTrades.length===0) html+=`<div class="week-bar"></div>`;
+    else if(wins>losses) html+=`<div class="week-bar w">W</div>`;
+    else if(losses>wins) html+=`<div class="week-bar l">L</div>`;
+    else html+=`<div class="week-bar" style="background:var(--bg3)">~</div>`;
+  }
+  bars.innerHTML = html;
+}
+
+// WEEKLY
+function renderWeekly(){
+  const today = new Date();
+  const dow = (today.getDay()+6)%7;
+  const monday = new Date(today); monday.setDate(today.getDate()-dow);
+  const sunday = new Date(monday); sunday.setDate(monday.getDate()+6);
+  document.getElementById('weekly-title').textContent = monday.toLocaleDateString('en-US',{day:'numeric',month:'short'})+' – '+sunday.toLocaleDateString('en-US',{day:'numeric',month:'short',year:'numeric'});
+  const mondayStr = monday.toISOString().split('T')[0];
+  const sundayStr = sunday.toISOString().split('T')[0];
+  const weekTrades = trades.filter(t=>t.entry_time&&t.entry_time.slice(0,10)>=mondayStr&&t.entry_time.slice(0,10)<=sundayStr);
+  const wins = weekTrades.filter(t=>t.result==='Win').length;
+  const total = weekTrades.length;
+  const wr = total>0 ? Math.round(wins/total*100) : 0;
+  const totalR = weekTrades.reduce((s,t)=>s+(t.rr&&t.result==='Win'?t.rr:t.result==='Loss'&&t.rr?-1:0),0);
+  document.getElementById('w-trades').textContent = total;
+  document.getElementById('w-wr').textContent = wr+'%';
+  document.getElementById('w-r').textContent = (totalR>=0?'+':'')+totalR.toFixed(2)+'R';
+  const score = Math.min(100, Math.round(wr*0.5 + (totalR>0?Math.min(totalR*5,30):0) + 20));
+  document.getElementById('w-score').textContent = score+' / 100';
+  const avgRR = weekTrades.length>0 ? weekTrades.reduce((s,t)=>s+(t.rr||0),0)/weekTrades.length : 0;
+  const radarData = [
+    {name:'Win Rate', val:wr, max:100, display:wr+'%'},
+    {name:'Profit Factor', val:Math.min(100,totalR>0?80:20), max:100, display:totalR>0?'∞':'—'},
+    {name:'Avg R:R', val:Math.min(100,avgRR*33), max:100, display:avgRR.toFixed(2)+'R'},
+    {name:'Expectancy', val:Math.min(100,Math.max(0,totalR*10+50)), max:100, display:(totalR>=0?'+':'')+totalR.toFixed(2)+'R'},
+    {name:'Consistency', val:total>2?60:20, max:100, display:total>2?'Good':'Low'},
+    {name:'Discipline', val:80, max:100, display:'Clean'}
+  ];
+  document.getElementById('radar-rows').innerHTML = radarData.map(r=>`
+    <div class="perf-row">
+      <span class="perf-name">${r.name}</span>
+      <div class="perf-bar"><div class="perf-bar-fill" style="width:${r.val}%"></div></div>
+      <span class="perf-val">${r.display}</span>
+    </div>`).join('');
+}
+
+async function saveWeeklyReview(){
+  document.getElementById('weekly-save-msg').style.display='block';
+  setTimeout(()=>document.getElementById('weekly-save-msg').style.display='none',2000);
+}
+async function saveDailyReview(){
+  document.getElementById('daily-save-msg').style.display='block';
+  setTimeout(()=>document.getElementById('daily-save-msg').style.display='none',2000);
+}
+
+// STATS
+function filterStats(f, el){
+  statsFilter = f;
+  document.querySelectorAll('.cur-btns .cur-btn, #page-stats .cur-btn').forEach(b=>b.classList.remove('active'));
+  if(el) el.classList.add('active');
+  renderStats(f);
+}
+
+function getFilteredTrades(f){
+  if(f==='all') return trades;
+  const now = new Date();
+  if(f==='week'){
+    const dow = (now.getDay()+6)%7;
+    const monday = new Date(now); monday.setDate(now.getDate()-dow);
+    return trades.filter(t=>t.entry_time&&new Date(t.entry_time)>=monday);
+  }
+  if(f==='month'){
+    return trades.filter(t=>t.entry_time&&new Date(t.entry_time).getMonth()===now.getMonth()&&new Date(t.entry_time).getFullYear()===now.getFullYear());
+  }
+  return trades;
+}
+
+function renderStats(f='all'){
+  const ft = getFilteredTrades(f);
+  const wins = ft.filter(t=>t.result==='Win');
+  const losses = ft.filter(t=>t.result==='Loss');
+  const total = ft.length;
+  const wr = total>0?Math.round(wins.length/total*100):0;
+  const avgRR = total>0?(ft.reduce((s,t)=>s+(t.rr||0),0)/total).toFixed(2):0;
+  const totalR = ft.reduce((s,t)=>s+(t.rr&&t.result==='Win'?parseFloat(t.rr):t.result==='Loss'?-1:0),0);
+
+  document.getElementById('s-wr').textContent = wr+'%';
+  document.getElementById('s-wr-sub').textContent = wins.length+'W / '+losses.length+'L';
+  document.getElementById('s-total').textContent = total;
+  document.getElementById('s-rr').textContent = avgRR+'R';
+  document.getElementById('s-tr').textContent = (totalR>=0?'+':'')+totalR.toFixed(2)+'R';
+  document.getElementById('equity-pct').textContent = (totalR>=0?'+':'')+totalR.toFixed(2)+'R';
+
+  // Best/worst day
+  const byDay = {};
+  ft.forEach(t=>{ if(!t.entry_time) return; const d=new Date(t.entry_time).toLocaleDateString('en-US',{weekday:'long'}); if(!byDay[d]) byDay[d]={w:0,l:0}; if(t.result==='Win')byDay[d].w++;else if(t.result==='Loss')byDay[d].l++; });
+  const dayEntries = Object.entries(byDay);
+  const bestDay = dayEntries.sort((a,b)=>(b[1].w-b[1].l)-(a[1].w-a[1].l))[0];
+  const worstDay = dayEntries.sort((a,b)=>(a[1].w-a[1].l)-(b[1].w-b[1].l))[0];
+  document.getElementById('s-best').textContent = bestDay?bestDay[0]:'—';
+  document.getElementById('s-worst').textContent = worstDay?worstDay[0]:'—';
+
+  // Best pair
+  const byPair = {};
+  ft.forEach(t=>{ if(!t.pair) return; if(!byPair[t.pair]) byPair[t.pair]={w:0,t:0}; byPair[t.pair].t++; if(t.result==='Win')byPair[t.pair].w++; });
+  const bestPair = Object.entries(byPair).sort((a,b)=>b[1].w/b[1].t-a[1].w/a[1].t)[0];
+  document.getElementById('s-bpair').textContent = bestPair?bestPair[0]:'—';
+
+  // Win streak
+  let streak=0, maxStreak=0;
+  [...ft].reverse().forEach(t=>{ if(t.result==='Win'){streak++;maxStreak=Math.max(maxStreak,streak);}else streak=0; });
+  document.getElementById('s-streak').textContent = maxStreak;
+
+  // Charts
+  renderGroupChart('conf-chart', ft, 'confidence');
+  renderGroupChart('level-chart', ft, 'level_refinement');
+  renderGroupChart('pair-chart', ft, 'pair', false);
+  renderGroupChart('session-chart', ft, 'session');
+  renderGroupChart('flow-chart', ft, 'market_flow');
+
+  // Donut
+  const pct = total>0?wins.length/total:0;
+  const circ = 2*Math.PI*28;
+  document.getElementById('donut-arc').setAttribute('stroke-dasharray', (pct*circ).toFixed(1)+' '+(circ*(1-pct)).toFixed(1));
+  document.getElementById('donut-legend').innerHTML = `
+    <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div>Wins (${Math.round(pct*100)}%)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#333"></div>Losses (${Math.round((1-pct)*100)}%)</div>`;
+
+  // Equity curve
+  drawEquityCurve(ft);
+}
+
+function renderGroupChart(id, ft, field, showWR=true){
+  const groups = {};
+  ft.forEach(t=>{ const k=t[field]||'—'; if(!groups[k]) groups[k]={w:0,t:0}; groups[k].t++; if(t.result==='Win') groups[k].w++; });
+  const el = document.getElementById(id);
+  if(Object.keys(groups).length===0){ el.innerHTML='<div style="color:var(--dim);font-size:12px">No data</div>'; return; }
+  el.innerHTML = Object.entries(groups).sort((a,b)=>b[1].t-a[1].t).map(([k,v])=>{
+    const wr = v.t>0?Math.round(v.w/v.t*100):0;
+    const pct = showWR?wr:Math.round(v.t/Math.max(...Object.values(groups).map(x=>x.t))*100);
+    const label = showWR?wr+'%':v.t+' trades';
+    const isLow = showWR && wr < 50;
+    return `<div class="bar-row">
+      <span class="bar-label" style="font-size:11px">${k}</span>
+      <div class="bar-track"><div class="bar-fill${isLow?' red':''}" style="width:${pct}%"></div></div>
+      <span class="bar-pct">${label}</span>
+    </div>`;
+  }).join('');
+}
+
+function drawEquityCurve(ft){
+  const canvas = document.getElementById('equity-canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = canvas.offsetWidth * 2;
+  canvas.height = 80;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  if(ft.length===0) return;
+  const sorted = [...ft].sort((a,b)=>new Date(a.entry_time)-new Date(b.entry_time));
+  let cumR = 0;
+  const points = [{x:0,y:0}];
+  sorted.forEach((t,i)=>{ cumR += t.result==='Win'?(t.rr||0):t.result==='Loss'?-1:0; points.push({x:(i+1)/sorted.length,y:cumR}); });
+  const minY = Math.min(...points.map(p=>p.y));
+  const maxY = Math.max(...points.map(p=>p.y));
+  const range = maxY-minY || 1;
+  const W = canvas.width, H = canvas.height;
+  const toX = x=>x*(W-20)+10;
+  const toY = y=>H-10-(y-minY)/range*(H-20);
+  ctx.beginPath();
+  ctx.moveTo(toX(points[0].x), toY(points[0].y));
+  points.slice(1).forEach(p=>ctx.lineTo(toX(p.x),toY(p.y)));
+  ctx.strokeStyle='#f5a623'; ctx.lineWidth=2; ctx.stroke();
+  ctx.lineTo(toX(1), H); ctx.lineTo(toX(0), H); ctx.closePath();
+  ctx.fillStyle='rgba(245,166,35,0.05)'; ctx.fill();
+}
+
+function updateAllStats(){
+  if(document.getElementById('page-stats').classList.contains('active')) renderStats(statsFilter);
+  if(document.getElementById('page-daily').classList.contains('active')) renderDaily();
+  if(document.getElementById('page-weekly').classList.contains('active')) renderWeekly();
+}
+
+// AI ANALYSIS
+function saveApiKey(){
+  anthropicKey = document.getElementById('api-key-input').value.trim();
+  if(anthropicKey){ document.getElementById('api-warn').style.display='none'; }
+}
+
+async function runAIAnalysis(){
+  const key = anthropicKey || document.getElementById('api-key-input').value.trim();
+  if(!key){ alert('Please enter your Anthropic API key first'); return; }
+  if(trades.length===0){ alert('Add some trades first!'); return; }
+  const out = document.getElementById('ai-output');
+  out.innerHTML = '<div class="ai-loading"><div class="spinner"></div>Analysing your '+trades.length+' trades with Claude AI...</div>';
+  document.getElementById('ai-run-btn').disabled = true;
+
+  const tradeText = trades.slice(0,30).map((t,i)=>{
+    let line = `Trade ${i+1}: ${t.pair||'?'} ${t.direction||'?'} | Session: ${t.session||'?'} | Level: ${t.level_refinement||'?'} | Confidence: ${t.confidence||'?'} | Result: ${t.result||'?'} | R:R: ${t.rr||'?'} | SL: ${t.sl||'?'} TP: ${t.tp||'?'} | Flow: ${t.market_flow||'?'}`;
+    if(t.review_why) line += ` | Why taken: ${t.review_why}`;
+    if(t.review_perform) line += ` | Performance: ${t.review_perform}`;
+    if(t.review_emotions) line += ` | Emotions: ${t.review_emotions}`;
+    if(t.review_lessons) line += ` | Lessons: ${t.review_lessons}`;
+    if(t.review_mistakes) line += ` | Mistakes: ${t.review_mistakes}`;
+    return line;
+  }).join('\n');
+
+  try{
+    const resp = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1500,
+        messages:[{role:'user',content:`You are an expert forex trading coach. Analyse these ${trades.length} trades deeply. Respond ONLY in this exact JSON (no markdown, no extra text):
+{"strengths":["detailed point 1","detailed point 2","detailed point 3"],"weaknesses":["detailed point 1","detailed point 2","detailed point 3"],"patterns":["pattern 1","pattern 2","pattern 3"],"actions":[{"title":"Rule title","detail":"Specific detailed explanation referencing the actual trades"},{"title":"Rule 2","detail":"..."},{"title":"Rule 3","detail":"..."},{"title":"Rule 4","detail":"..."},{"title":"Rule 5","detail":"..."}]}
+
+Trades:\n${tradeText}`}]
+      })
+    });
+    const data = await resp.json();
+    if(data.error){ throw new Error(data.error.message); }
+    let text = data.content.map(c=>c.text||'').join('');
+    text = text.replace(/```json|```/g,'').trim();
+    const analysis = JSON.parse(text);
+    renderAIOutput(analysis);
+  }catch(e){
+    out.innerHTML = `<div style="color:var(--loss);font-size:13px;padding:10px;background:#2a1515;border-radius:8px">Analysis failed: ${e.message}<br><span style="color:var(--dim)">Check your API key and try again.</span></div>`;
+  }
+  document.getElementById('ai-run-btn').disabled = false;
+}
+
+function renderAIOutput(a){
+  const out = document.getElementById('ai-output');
+  out.innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+      <div class="ai-section">
+        <div class="ai-section-title" style="color:var(--accent)">↗ Strengths</div>
+        ${a.strengths.map(s=>`<div class="ai-item"><div class="ai-dot"></div><div>${s}</div></div>`).join('')}
+      </div>
+      <div class="ai-section">
+        <div class="ai-section-title" style="color:var(--loss)">↘ Weaknesses</div>
+        ${a.weaknesses.map(s=>`<div class="ai-item"><div class="ai-dot red"></div><div>${s}</div></div>`).join('')}
+      </div>
+    </div>
+    <div class="ai-section" style="margin-bottom:16px">
+      <div class="ai-section-title" style="color:var(--muted)">◈ Patterns Noticed</div>
+      ${a.patterns.map(s=>`<div class="ai-item"><div class="ai-dot gray"></div><div>${s}</div></div>`).join('')}
+    </div>
+    <div class="ai-section">
+      <div class="ai-section-title" style="color:var(--accent)">⚡ Action Items</div>
+      ${a.actions.map((ac,i)=>`
+        <div class="ai-item">
+          <div class="action-num">${i+1}</div>
+          <div><strong style="color:var(--text)">${ac.title||ac}</strong>${ac.detail?': '+ac.detail:''}</div>
+        </div>`).join('')}
+    </div>
+    <div style="font-size:11px;color:var(--dim);text-align:right;margin-top:8px">Analysis complete — ${new Date().toLocaleTimeString()}</div>`;
+}
+
+// REVIEW PANEL
+let currentReviewTradeId = null;
+
+function openReview(id){
+  const t = trades.find(x=>x.id===id);
+  if(!t) return;
+  currentReviewTradeId = id;
+
+  // Populate summary
+  document.getElementById('rv-pair').textContent = t.pair||'—';
+  document.getElementById('rv-dir').textContent = t.direction||'—';
+  const resEl = document.getElementById('rv-result');
+  resEl.textContent = t.result||'—';
+  resEl.style.color = t.result==='Win'?'var(--accent)':t.result==='Loss'?'var(--loss)':'var(--text)';
+  document.getElementById('rv-rr').textContent = (t.rr||'—')+(t.rr?'R':'');
+  document.getElementById('rv-entry').textContent = t.entry_time||'—';
+  document.getElementById('rv-exit').textContent = t.exit_time||'—';
+  document.getElementById('rv-session').textContent = t.session||'—';
+  document.getElementById('rv-eprice').textContent = t.entry_price||'—';
+  document.getElementById('rv-sltp').textContent = (t.sl||'—')+' / '+(t.tp||'—');
+  document.getElementById('rv-pl').textContent = t.profit_loss||'—';
+  document.getElementById('rv-conf').textContent = t.confidence||'—';
+  document.getElementById('rv-level').textContent = t.level_refinement||'—';
+
+  // Populate review fields
+  document.getElementById('rv-why').value = t.review_why||'';
+  document.getElementById('rv-perform').value = t.review_perform||'';
+  document.getElementById('rv-emotions').value = t.review_emotions||'';
+  document.getElementById('rv-lessons').value = t.review_lessons||'';
+  document.getElementById('rv-mistakes').value = t.review_mistakes||'';
+  document.getElementById('rv-notes').value = t.review_notes||'';
+  document.getElementById('rv-market').value = t.review_market||'';
+
+  document.getElementById('review-saved-indicator').style.display = t.review_saved?'flex':'none';
+  document.getElementById('review-panel').classList.add('open');
+  document.getElementById('review-backdrop').style.display='block';
+}
+
+function closeReview(){
+  document.getElementById('review-panel').classList.remove('open');
+  document.getElementById('review-backdrop').style.display='none';
+  currentReviewTradeId = null;
+}
+
+async function saveReview(){
+  if(!currentReviewTradeId) return;
+  const btn = document.getElementById('review-save-btn');
+  btn.disabled=true; btn.textContent='Saving...';
+  const updates = {
+    review_why: document.getElementById('rv-why').value||null,
+    review_perform: document.getElementById('rv-perform').value||null,
+    review_emotions: document.getElementById('rv-emotions').value||null,
+    review_lessons: document.getElementById('rv-lessons').value||null,
+    review_mistakes: document.getElementById('rv-mistakes').value||null,
+    review_notes: document.getElementById('rv-notes').value||null,
+    review_market: document.getElementById('rv-market').value||null,
+    review_saved: true
+  };
+  const { error } = await sb.from('trades').update(updates).eq('id', currentReviewTradeId);
+  btn.disabled=false; btn.textContent='💾 Save Review';
+  if(!error){
+    const idx = trades.findIndex(x=>x.id===currentReviewTradeId);
+    if(idx>=0) trades[idx] = {...trades[idx], ...updates};
+    document.getElementById('review-saved-indicator').style.display='flex';
+    renderTable();
+  }
+}
+
+// EXPORT
+function exportCSV(){
+  if(trades.length===0){ alert('No trades to export!'); return; }
+  const headers = ['Entry Time','Exit Time','Session','Pair','Direction','Entry Price','Exit Price','Level','SL','TP','Actual Close','R:R','Result','Confidence','Max Move','P&L','Market Flow','Notes'];
+  const rows = trades.map(t=>[t.entry_time,t.exit_time,t.session,t.pair,t.direction,t.entry_price,t.exit_price,t.level_refinement,t.sl,t.tp,t.actual_close,t.rr,t.result,t.confidence,t.max_move,t.profit_loss,t.market_flow,t.notes].map(v=>v!=null?`"${v}"`:'"—"'));
+  const csv = [headers,...rows].map(r=>r.join(',')).join('\n');
+  const a = document.createElement('a'); a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv); a.download='forex_journal_'+new Date().toISOString().split('T')[0]+'.csv'; a.click();
+}
+
+// SETTINGS
+function setAccent(color, el){
+  document.documentElement.style.setProperty('--accent', color);
+  document.querySelectorAll('.swatch').forEach(s=>s.classList.remove('active'));
+  el.classList.add('active');
+}
+function setCur(el){
+  document.querySelectorAll('.cur-btns .cur-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+init();
+</script>
+</body>
+</html>
